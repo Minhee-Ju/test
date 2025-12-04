@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>서울 10억 이하 아파트 지도 (실거래·네이버 링크 포함)</title>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans KR", sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #f5f5f7;
+      color: #222;
+    }
+
+    header {
+      padding: 10px 16px;
+      border-bottom: 1px solid #e2e2e6;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    header .title {
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    header .subtitle {
+      font-size: 12px;
+      color: #666;
+    }
+
+    header .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      font-size: 11px;
+      color: #777;
+    }
+
+    header .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #2952ff;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 360px;
+      max-width: 100%;
+      background: #fff;
+      border-right: 1px solid #e2e2e6;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sidebar-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .sidebar-count {
+      font-size: 12px;
+      color: #777;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 11px;
+      color: #666;
+    }
+
+    select,
+    input[type="text"],
+    input[type="range"] {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #d3d3dd;
+      font-size: 13px;
+      outline: none;
+      background: #fafafa;
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      border-color: #2952ff;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(41, 82, 255, 0.08);
+    }
+
+    input[type="range"] {
+      padding: 0;
+      background: transparent;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: #555;
+    }
+
+    .range-value {
+      font-weight: 600;
+      color: #2952ff;
+      min-width: 70px;
+      text-align: right;
+    }
+
+    .apt-list {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      border-top: 1px solid #f0f0f3;
+    }
+
+    .apt-card {
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1px solid #e4e4ee;
+      background: #fafafa;
+      margin-top: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease, box-shadow 0.12s ease,
+        transform 0.08s ease;
+    }
+
+    .apt-card:hover {
+      background: #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 15, 30, 0.05);
+      transform: translateY(-1px);
+    }
+
+    .apt-card.active {
+      border-color: #2952ff;
+      box-shadow: 0 0 0 1px rgba(41, 82, 255, 0.15);
+      background: #f5f7ff;
+    }
+
+    .apt-name {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .apt-location {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .apt-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: #555;
+    }
+
+    .apt-chip {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #e9edf9;
+      color: #2b3892;
+      font-weight: 500;
+    }
+
+    .apt-chip.secondary {
+      background: #f3f3f7;
+      color: #555;
+    }
+
+    #map {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* 팝업 버튼 스타일 */
+    .apt-popup {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .apt-popup strong {
+      font-size: 13px;
+    }
+
+    .apt-popup .popup-buttons {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .apt-popup .popup-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid #2952ff;
+      color: #2952ff;
+      background: #eef2ff;
+      white-space: nowrap;
+    }
+
+    .apt-popup .popup-btn.secondary {
+      border-color: #d0d0d8;
+      color: #444;
+      background: #f5f5f7;
+    }
+
+    .apt-popup .popup-btn:hover {
+      filter: brightness(0.96);
+    }
+
+    /* 모바일 레이아웃: 위에 지도, 아래에 목록 */
+    @media (max-width: 800px) {
+      .layout {
+        flex-direction: column;
+      }
+
+      #map {
+        height: 55vh;
+        order: 1;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-top: 1px solid #e2e2e6;
+        order: 2;
+        max-height: 45vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="title">서울 10억 이하 아파트 지도 (데모)</div>
+      <div class="subtitle">20평 이상 · 기본 10억 이하 · 고덕동 단지 포함 (슬라이더 ↑ 하면 보임)</div>
+    </div>
+    <div class="header-right">
+      <span class="badge">마우스 · 터치로 이동 · 줌</span>
+      <span>실제 매수 전엔 반드시 실거래·시세 재확인 필수</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div id="map"></div>
+
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div>
+          <div class="sidebar-title">아파트 목록</div>
+          <div class="sidebar-count" id="aptCountLabel">0개 단지</div>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-row">
+          <div style="flex: 1;">
+            <label for="guSelect">구</label>
+            <select id="guSelect">
+              <option value="">전체</option>
+            </select>
+          </div>
+          <div style="flex: 1;">
+            <label for="dongSelect">동</label>
+            <select id="dongSelect">
+              <option value="">전체</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="searchInput">단지명 / 동 검색</label>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="예: 중계, 동아에코빌, 종암SK, 고덕그라시움..."
+          />
+        </div>
+
+        <div>
+          <label for="maxPriceInput">최대 매매가 (억 단위, 기본 10억)</label>
+          <div class="range-row">
+            <input
+              type="range"
+              id="maxPriceInput"
+              min="4"
+              max="20"
+              step="0.5"
+              value="10"
+            />
+            <span class="range-value" id="maxPriceValue">10억 이하</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="apt-list" id="aptList"></div>
+    </aside>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // 1. 단지 데이터
+    const apartments = [
+      /* 동대문구 */
+      {
+        id: "sindap-kyungnam",
+        name: "신답경남",
+        gu: "동대문구",
+        dong: "답십리동",
+        priceLabel: "전용 77㎡ 기준 약 6.6–7.4억",
+        priceMax: 7.4,
+        units: 225,
+        lat: 37.5747612,
+        lng: 127.0445718
+      },
+      {
+        id: "jeonnong-woosung",
+        name: "전농우성",
+        gu: "동대문구",
+        dong: "전농동",
+        priceLabel: "28평 최근 실거래 약 7.7–8.4억",
+        priceMax: 8.4,
+        units: 1234,
+        lat: 37.5785,
+        lng: 127.0675
+      },
+      {
+        id: "imun-hyundai",
+        name: "이문현대",
+        gu: "동대문구",
+        dong: "이문동",
+        priceLabel: "26평 기준 약 6.2–7.6억",
+        priceMax: 7.6,
+        units: 601,
+        lat: 37.596,
+        lng: 127.061
+      },
+      {
+        id: "imun-hyundai-ipark",
+        name: "이문현대아이파크",
+        gu: "동대문구",
+        dong: "이문동",
+        priceLabel: "26평 기준 약 7억",
+        priceMax: 7.0,
+        units: 616,
+        lat: 37.5965,
+        lng: 127.0595
+      },
+      {
+        id: "yongdu-shindongah",
+        name: "용두신동아",
+        gu: "동대문구",
+        dong: "용두동",
+        priceLabel: "18·22평 기준 약 6.4–7억",
+        priceMax: 7.0,
+        units: 772,
+        lat: 37.5729580,
+        lng: 127.0325875
+      },
+      {
+        id: "huigyeong-jugong1",
+        name: "휘경주공1단지",
+        gu: "동대문구",
+        dong: "휘경동",
+        priceLabel: "26평 기준 약 7억",
+        priceMax: 7.0,
+        units: 2042,
+        lat: 37.589,
+        lng: 127.066
+      },
+
+      /* 성북구 */
+      {
+        id: "sangwol-donga-ecoville",
+        name: "동아에코빌",
+        gu: "성북구",
+        dong: "상월곡동",
+        priceLabel: "59㎡ 기준 약 6–7.4억",
+        priceMax: 7.4,
+        units: 1253,
+        lat: 37.60712599,
+        lng: 127.04599521
+      },
+      {
+        id: "gireum-sambu",
+        name: "길음삼부",
+        gu: "성북구",
+        dong: "길음동",
+        priceLabel: "59㎡ 기준 약 6억 안팎",
+        priceMax: 6.5,
+        units: 680,
+        lat: 37.604,
+        lng: 127.021
+      },
+      {
+        id: "donam-samsung",
+        name: "돈암삼성",
+        gu: "성북구",
+        dong: "돈암동",
+        priceLabel: "59㎡ 기준 약 6.1억",
+        priceMax: 6.5,
+        units: 200,
+        lat: 37.597,
+        lng: 127.015
+      },
+      {
+        id: "jongam-sk",
+        name: "종암SK",
+        gu: "성북구",
+        dong: "종암동",
+        priceLabel: "24평 기준 약 6.4억",
+        priceMax: 6.5,
+        units: 1000,
+        lat: 37.6045,
+        lng: 127.032
+      },
+
+      /* 도봉구 */
+      {
+        id: "dobong-donga-ecoville",
+        name: "동아에코빌",
+        gu: "도봉구",
+        dong: "도봉동",
+        priceLabel: "105㎡ 기준 약 7.4억",
+        priceMax: 7.5,
+        units: 600,
+        lat: 37.683,
+        lng: 127.043
+      },
+      {
+        id: "changdong-hyundai2",
+        name: "창동2차현대",
+        gu: "도봉구",
+        dong: "창동",
+        priceLabel: "84㎡ 기준 약 8.2억",
+        priceMax: 8.5,
+        units: 900,
+        lat: 37.653,
+        lng: 127.047
+      },
+      {
+        id: "changdong-jugong19",
+        name: "창동주공19단지",
+        gu: "도봉구",
+        dong: "창동",
+        priceLabel: "60㎡ 기준 약 7.9억",
+        priceMax: 8.0,
+        units: 1500,
+        lat: 37.6535,
+        lng: 127.044
+      },
+      {
+        id: "raemian-dobong",
+        name: "래미안도봉",
+        gu: "도봉구",
+        dong: "도봉동",
+        priceLabel: "84㎡ 기준 약 7.7억",
+        priceMax: 8.0,
+        units: 800,
+        lat: 37.678,
+        lng: 127.0435
+      },
+
+      /* 강북구 */
+      {
+        id: "mia-newtown-buksan-city",
+        name: "미아뉴타운SK북한산시티",
+        gu: "강북구",
+        dong: "미아동",
+        priceLabel: "59㎡ 기준 약 5.6억",
+        priceMax: 6.0,
+        units: 1000,
+        lat: 37.623,
+        lng: 127.017
+      },
+      {
+        id: "mia-newtown-byuksan",
+        name: "미아뉴타운벽산라이브파크",
+        gu: "강북구",
+        dong: "미아동",
+        priceLabel: "59㎡ 기준 약 5.8–6억",
+        priceMax: 6.0,
+        units: 900,
+        lat: 37.621,
+        lng: 127.013
+      },
+      {
+        id: "gangbuk-haemoro",
+        name: "번동 해모로",
+        gu: "강북구",
+        dong: "번동",
+        priceLabel: "84㎡ 기준 약 6.1억",
+        priceMax: 6.5,
+        units: 700,
+        lat: 37.637,
+        lng: 127.035
+      },
+      {
+        id: "suyu-byuksan",
+        name: "수유벽산",
+        gu: "강북구",
+        dong: "수유동",
+        priceLabel: "대형평형 기준 약 6억",
+        priceMax: 6.5,
+        units: 400,
+        lat: 37.6375,
+        lng: 127.0205
+      },
+
+      /* 노원구 / 중랑구 */
+      {
+        id: "wolgye-sungeuluri",
+        name: "월계 성일우리미",
+        gu: "노원구",
+        dong: "월계동",
+        priceLabel: "84㎡ 기준 약 6억",
+        priceMax: 6.2,
+        units: 296,
+        lat: 37.631,
+        lng: 127.061
+      },
+      {
+        id: "junggye-mujigae",
+        name: "중계무지개",
+        gu: "노원구",
+        dong: "중계동",
+        priceLabel: "30평대 기준 약 6–7억",
+        priceMax: 7.0,
+        units: 700,
+        lat: 37.655,
+        lng: 127.077
+      },
+      {
+        id: "mangu-jugong",
+        name: "망우동 주공아파트",
+        gu: "중랑구",
+        dong: "망우동",
+        priceLabel: "20평대 기준 약 5–6억",
+        priceMax: 6.0,
+        units: 800,
+        lat: 37.598,
+        lng: 127.095
+      },
+
+      /* 서남권 */
+      {
+        id: "dangsan-daewoo",
+        name: "당산대우메종리브르",
+        gu: "영등포구",
+        dong: "당산동",
+        priceLabel: "20평형 기준 약 5–6억",
+        priceMax: 6.0,
+        units: 200,
+        lat: 37.534,
+        lng: 126.902
+      },
+      {
+        id: "yangcheon-mokdong-hyundai12",
+        name: "목동12단지 현대",
+        gu: "양천구",
+        dong: "목동",
+        priceLabel: "20평대 기준 약 9–10억",
+        priceMax: 10.0,
+        units: 1710,
+        lat: 37.537,
+        lng: 126.874
+      },
+      {
+        id: "gangseo-hwagok-samseong",
+        name: "화곡삼성",
+        gu: "강서구",
+        dong: "화곡동",
+        priceLabel: "20평대 기준 약 6–7억",
+        priceMax: 7.0,
+        units: 600,
+        lat: 37.541,
+        lng: 126.843
+      },
+      {
+        id: "guro-gasandigital",
+        name: "가산동 디지털단지 인근 구축",
+        gu: "금천구",
+        dong: "가산동",
+        priceLabel: "20평대 기준 약 5–6억",
+        priceMax: 6.0,
+        units: 300,
+        lat: 37.478,
+        lng: 126.884
+      },
+      {
+        id: "gwanak-bongcheon-jungang",
+        name: "봉천동 중앙아파트",
+        gu: "관악구",
+        dong: "봉천동",
+        priceLabel: "20평대 기준 약 6–7억",
+        priceMax: 7.0,
+        units: 300,
+        lat: 37.486,
+        lng: 126.948
+      },
+
+      /* 강동구 기존 예시 */
+      {
+        id: "gangdong-gil-dong-hyundai",
+        name: "길동현대아파트",
+        gu: "강동구",
+        dong: "길동",
+        priceLabel: "59㎡ 기준 약 8–9억",
+        priceMax: 9.0,
+        units: 260,
+        lat: 37.538,
+        lng: 127.141
+      },
+
+      /* 🔹 고덕동 단지들 (10억 이상) 🔹 */
+      {
+        id: "godeok-gramercium",
+        name: "고덕그라시움",
+        gu: "강동구",
+        dong: "고덕동",
+        priceLabel: "59㎡ 기준 최근 실거래 약 19억대",
+        priceMax: 19.5,
+        units: 4932,
+        lat: 37.5576,
+        lng: 127.1634
+      },
+      {
+        id: "godeok-ipeark",
+        name: "고덕아이파크",
+        gu: "강동구",
+        dong: "고덕동",
+        priceLabel: "25평 기준 최근 실거래 약 16~17억",
+        priceMax: 17.0,
+        units: 1142,
+        lat: 37.555,
+        lng: 127.168
+      },
+      {
+        id: "godeok-pung-gyeongchae",
+        name: "고덕풍경채어바니티",
+        gu: "강동구",
+        dong: "고덕동",
+        priceLabel: "35평 기준 최근 실거래 약 15~16억대",
+        priceMax: 16.5,
+        units: 780,
+        lat: 37.557,
+        lng: 127.171
+      },
+      {
+        id: "godeok-central-prugio",
+        name: "고덕센트럴푸르지오",
+        gu: "강동구",
+        dong: "고덕동",
+        priceLabel: "59㎡ 기준 최근 시세 약 14억대",
+        priceMax: 14.5,
+        units: 656,
+        lat: 37.557,
+        lng: 127.1685
+      },
+      {
+        id: "godeok-anam",
+        name: "고덕아남",
+        gu: "강동구",
+        dong: "고덕동",
+        priceLabel: "84㎡ 기준 최근 실거래 약 13~14억대",
+        priceMax: 14.0,
+        units: 807,
+        lat: 37.555,
+        lng: 127.156
+      }
+    ];
+
+    // 2. 지도 초기화
+    const map = L.map("map").setView([37.56, 127.0], 11);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const markersById = {};
+    const markerLayerGroup = L.layerGroup().addTo(map);
+
+    // 3. 필터 요소
+    const guSelect = document.getElementById("guSelect");
+    const dongSelect = document.getElementById("dongSelect");
+    const searchInput = document.getElementById("searchInput");
+    const maxPriceInput = document.getElementById("maxPriceInput");
+    const maxPriceValue = document.getElementById("maxPriceValue");
+    const aptListEl = document.getElementById("aptList");
+    const aptCountLabel = document.getElementById("aptCountLabel");
+    const mapEl = document.getElementById("map");
+
+    function initFilters() {
+      const guSet = new Set(apartments.map((a) => a.gu));
+      [...guSet].sort().forEach((gu) => {
+        const opt = document.createElement("option");
+        opt.value = gu;
+        opt.textContent = gu;
+        guSelect.appendChild(opt);
+      });
+
+      updateDongOptions();
+      updateMaxPriceLabel();
+    }
+
+    function updateDongOptions() {
+      const selectedGu = guSelect.value;
+      dongSelect.innerHTML = "";
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = "전체";
+      dongSelect.appendChild(allOpt);
+
+      const dongSet = new Set(
+        apartments
+          .filter((a) => !selectedGu || a.gu === selectedGu)
+          .map((a) => a.dong)
+      );
+      [...dongSet].sort().forEach((dong) => {
+        const opt = document.createElement("option");
+        opt.value = dong;
+        opt.textContent = dong;
+        dongSelect.appendChild(opt);
+      });
+    }
+
+    function updateMaxPriceLabel() {
+      const val = parseFloat(maxPriceInput.value);
+      maxPriceValue.textContent = `${val}억 이하`;
+    }
+
+    // 4. 팝업 HTML
+    function buildPopupHtml(apt) {
+      const naverLandUrl =
+        "https://new.land.naver.com/search?query=" +
+        encodeURIComponent(`${apt.gu} ${apt.dong} ${apt.name}`);
+
+      const dealSearchUrl =
+        "https://search.naver.com/search.naver?query=" +
+        encodeURIComponent(`${apt.name} 실거래`);
+
+      return `
+        <div class="apt-popup">
+          <strong>${apt.name}</strong><br/>
+          ${apt.gu} ${apt.dong}<br/>
+          세대수: ${apt.units.toLocaleString()}세대<br/>
+          시세: ${apt.priceLabel}
+          <div class="popup-buttons">
+            <a href="${naverLandUrl}" target="_blank" rel="noopener" class="popup-btn">
+              네이버부동산
+            </a>
+            <a href="${dealSearchUrl}" target="_blank" rel="noopener" class="popup-btn secondary">
+              실거래 검색
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function createMarkers(aptList) {
+      markerLayerGroup.clearLayers();
+      Object.keys(markersById).forEach((k) => delete markersById[k]);
+
+      aptList.forEach((apt) => {
+        const marker = L.marker([apt.lat, apt.lng]).addTo(markerLayerGroup);
+        marker.bindPopup(buildPopupHtml(apt));
+        markersById[apt.id] = marker;
+      });
+
+      if (aptList.length > 0) {
+        const bounds = L.latLngBounds(aptList.map((a) => [a.lat, a.lng]));
+        map.fitBounds(bounds.pad(0.2));
+      }
+    }
+
+    function renderList(aptList, activeId = null) {
+      aptListEl.innerHTML = "";
+      aptCountLabel.textContent = `${aptList.length}개 단지`;
+
+      aptList.forEach((apt) => {
+        const card = document.createElement("div");
+        card.className = "apt-card" + (apt.id === activeId ? " active" : "");
+        card.dataset.id = apt.id;
+
+        card.innerHTML = `
+          <div class="apt-name">${apt.name}</div>
+          <div class="apt-location">${apt.gu} ${apt.dong}</div>
+          <div class="apt-meta">
+            <span class="apt-chip">${apt.priceLabel}</span>
+            <span class="apt-chip secondary">${apt.units.toLocaleString()}세대</span>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          focusApartment(apt.id, true);
+        });
+
+        aptListEl.appendChild(card);
+      });
+    }
+
+    function focusApartment(id, fromList = false) {
+      const apt = apartments.find((a) => a.id === id);
+      if (!apt) return;
+      const marker = markersById[id];
+      if (marker) {
+        map.setView([apt.lat, apt.lng], 15);
+        marker.openPopup();
+      }
+
+      const cards = aptListEl.querySelectorAll(".apt-card");
+      cards.forEach((c) => c.classList.remove("active"));
+      const activeCard = aptListEl.querySelector(`.apt-card[data-id="${id}"]`);
+      if (activeCard) {
+        activeCard.classList.add("active");
+        if (!fromList) {
+          activeCard.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      }
+
+      if (fromList && window.innerWidth <= 800) {
+        mapEl.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    // 5. 필터 적용
+    function getFilteredApartments() {
+      const selectedGu = guSelect.value;
+      const selectedDong = dongSelect.value;
+      const keyword = searchInput.value.trim().toLowerCase();
+      const maxPrice = parseFloat(maxPriceInput.value);
+
+      return apartments
+        .filter((apt) => {
+          if (selectedGu && apt.gu !== selectedGu) return false;
+          if (selectedDong && apt.dong !== selectedDong) return false;
+
+          if (keyword) {
+            const combined =
+              `${apt.name} ${apt.gu} ${apt.dong}`.toLowerCase();
+            if (!combined.includes(keyword)) return false;
+          }
+
+          if (apt.priceMax != null && !isNaN(apt.priceMax)) {
+            if (apt.priceMax > maxPrice) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => a.priceMax - b.priceMax);
+    }
+
+    function applyFilters() {
+      const filtered = getFilteredApartments();
+      createMarkers(filtered);
+      renderList(filtered);
+    }
+
+    // 6. 이벤트 바인딩
+    guSelect.addEventListener("change", () => {
+      updateDongOptions();
+      applyFilters();
+    });
+
+    dongSelect.addEventListener("change", () => {
+      applyFilters();
+    });
+
+    searchInput.addEventListener("input", () => {
+      applyFilters();
+    });
+
+    maxPriceInput.addEventListener("input", () => {
+      updateMaxPriceLabel();
+      applyFilters();
+    });
+
+    // 7. 초기 실행
+    initFilters();
+    applyFilters();
+  </script>
+</body>
+</html>
