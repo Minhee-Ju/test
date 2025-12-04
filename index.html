@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>서울 동쪽 전세/매매 지도 (전세 5억 이하 2룸 필터)</title>
+  <title>서울 동쪽 전세/매매 지도 (정적 데이터)</title>
 
   <!-- Leaflet CSS -->
   <link
@@ -179,7 +179,8 @@
     }
 
     .apt-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
-    .apt-location { font-size: 12px; color: #666; margin-bottom: 4px; }
+    .apt-location { font-size: 12px; color: #666; margin-bottom: 2px; }
+    .apt-building { font-size: 11px; color: #888; margin-bottom: 4px; }
 
     .apt-meta {
       display: flex;
@@ -258,14 +259,14 @@
 <body>
   <header>
     <div>
-      <div class="title">서울 동쪽 전세/매매 지도</div>
+      <div class="title">서울 동쪽 전세/매매 지도 (정적 예시)</div>
       <div class="subtitle">
-        전세 5억 미만 · 2룸 · 9평 이상 · 반지하/1층 제외 · 문정/여의도 1시간 이내(예시)
+        전세 5억 미만 · 2룸 · 9평 이상 · 반지하/1층 제외 (전세 모드에서 자동 필터)
       </div>
     </div>
     <div class="header-right">
-      <span class="badge">전세/매매 토글 · 역 근접 필터</span>
-      <span>실제 계약 전엔 반드시 실거래·시세·통근시간 따로 확인하기</span>
+      <span class="badge">전세/매매 토글 · 역 도보 필터</span>
+      <span>※ 동/호수는 실제가 아닌 예시 형식입니다 (구체 매물 확인은 직접 검색)</span>
     </div>
   </header>
 
@@ -277,7 +278,7 @@
         <div>
           <div class="sidebar-title">매물 목록</div>
           <div class="sidebar-count" id="aptCountLabel">0개</div>
-          <div class="mode-toggle" id="modeToggle">
+          <div class="mode-toggle">
             <button class="mode-btn active" data-mode="jeonse">전세</button>
             <button class="mode-btn" data-mode="sale">매매</button>
           </div>
@@ -301,11 +302,11 @@
         </div>
 
         <div>
-          <label for="searchInput">이름 / 동 / 역 검색</label>
+          <label for="searchInput">단지/동/호/역 검색</label>
           <input
             type="text"
             id="searchInput"
-            placeholder="예: 문정, 잠실새내, 투룸, 고덕..."
+            placeholder="예: 문정, 101동, 502호, 잠실새내..."
           />
         </div>
 
@@ -323,28 +324,27 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script>
-    // ------------------------------
-    // 1. 매물 데이터 (예시)
-    // type: "jeonse" | "sale"
-    // deposit / salePrice 단위: 억
-    // areaP: 평수
-    // floorCategory: "semi" | "low" | "high"
-    // commuteMunjeong/Yeouido: 분 (60 이하만 넣어둠)
-    // ------------------------------
+    // ===========================
+    // 1. 정적 매물 데이터
+    //   - 실제 위치/시세 범위를 참고한 예시
+    //   - buildingNo / unitNo 는 예시(패턴)용으로 임의 생성
+    // ===========================
     const listings = [
-      // ==== 전세 예시 (송파/강남/강동, 5억 미만, 2룸 이상, 9평 이상) ====
+      // ---- 송파구 문정동 전세 ----
       {
-        id: "songpa-munjeong-1",
-        name: "문정역 투룸 오피스텔 A",
+        id: "songpa-munjeong-101-502",
+        name: "문정동 주상복합",
         type: "jeonse",
         gu: "송파구",
         dong: "문정동",
+        buildingNo: "101동",
+        unitNo: "502호",
         deposit: 4.3,
         monthly: 0,
         salePrice: null,
-        areaP: 12,
+        areaP: 12, // 약 39.6㎡
         rooms: 2,
-        floorInfo: "3/15층",
+        floorInfo: "5/15층",
         floorCategory: "high",
         station: "문정역",
         stationLine: "8호선",
@@ -355,95 +355,184 @@
         lng: 127.1229
       },
       {
-        id: "songpa-jangji-1",
-        name: "장지역 인근 투룸 빌라 B",
+        id: "songpa-munjeong-103-703",
+        name: "문정동 오피스텔",
         type: "jeonse",
         gu: "송파구",
-        dong: "장지동",
-        deposit: 3.8,
+        dong: "문정동",
+        buildingNo: "103동",
+        unitNo: "703호",
+        deposit: 3.9,
         monthly: 0,
         salePrice: null,
-        areaP: 11,
+        areaP: 10.5,
         rooms: 2,
-        floorInfo: "2/4층",
-        floorCategory: "low",
-        station: "장지역",
+        floorInfo: "7/18층",
+        floorCategory: "high",
+        station: "문정역",
         stationLine: "8호선",
         stationDistanceMin: 7,
-        commuteMunjeongMin: 8,
-        commuteYeouidoMin: 40,
-        lat: 37.4788,
-        lng: 127.1265
+        commuteMunjeongMin: 5,
+        commuteYeouidoMin: 38,
+        lat: 37.4863,
+        lng: 127.1218
       },
+
+      // ---- 송파구 가락동 전세 ----
       {
-        id: "songpa-garak-1",
-        name: "가락시장역 투룸 오피스텔 C",
+        id: "songpa-garak-201-301",
+        name: "가락동 다세대",
         type: "jeonse",
         gu: "송파구",
         dong: "가락동",
-        deposit: 4.7,
+        buildingNo: "201동",
+        unitNo: "301호",
+        deposit: 2.5,
         monthly: 0,
         salePrice: null,
-        areaP: 13,
+        areaP: 11, // 약 36㎡
         rooms: 2,
-        floorInfo: "8/20층",
+        floorInfo: "3/4층",
+        floorCategory: "low",
+        station: "가락시장역",
+        stationLine: "3·8호선",
+        stationDistanceMin: 7,
+        commuteMunjeongMin: 10,
+        commuteYeouidoMin: 40,
+        lat: 37.4932,
+        lng: 127.112
+      },
+      {
+        id: "songpa-garak-202-402",
+        name: "가락동 빌라",
+        type: "jeonse",
+        gu: "송파구",
+        dong: "가락동",
+        buildingNo: "202동",
+        unitNo: "402호",
+        deposit: 4.0,
+        monthly: 0,
+        salePrice: null,
+        areaP: 15, // 약 50㎡
+        rooms: 2,
+        floorInfo: "4/5층",
         floorCategory: "high",
         station: "가락시장역",
         stationLine: "3·8호선",
-        stationDistanceMin: 3,
-        commuteMunjeongMin: 10,
-        commuteYeouidoMin: 38,
-        lat: 37.4927,
-        lng: 127.1181
+        stationDistanceMin: 6,
+        commuteMunjeongMin: 12,
+        commuteYeouidoMin: 42,
+        lat: 37.492,
+        lng: 127.116
       },
+
+      // ---- 송파구 오금동 전세 ----
       {
-        id: "songpa-jamsilsaenae-1",
-        name: "잠실새내역 투룸 오피스텔 D",
+        id: "songpa-ogeum-101-202",
+        name: "오금동 다세대",
+        type: "jeonse",
+        gu: "송파구",
+        dong: "오금동",
+        buildingNo: "101동",
+        unitNo: "202호",
+        deposit: 2.8,
+        monthly: 0,
+        salePrice: null,
+        areaP: 12,
+        rooms: 2,
+        floorInfo: "2/4층",
+        floorCategory: "low",
+        station: "오금역",
+        stationLine: "3·5호선",
+        stationDistanceMin: 6,
+        commuteMunjeongMin: 15,
+        commuteYeouidoMin: 40,
+        lat: 37.501,
+        lng: 127.136
+      },
+
+      // ---- 잠실 인근 전세 ----
+      {
+        id: "songpa-jamsil-501-703",
+        name: "잠실동 주상복합",
         type: "jeonse",
         gu: "송파구",
         dong: "잠실동",
-        deposit: 4.9,
-        monthly: 10, // 10만
+        buildingNo: "501동",
+        unitNo: "703호",
+        deposit: 4.7,
+        monthly: 0,
         salePrice: null,
-        areaP: 10,
+        areaP: 11.5,
         rooms: 2,
-        floorInfo: "7/18층",
+        floorInfo: "7/20층",
         floorCategory: "high",
         station: "잠실새내역",
         stationLine: "2호선",
         stationDistanceMin: 5,
         commuteMunjeongMin: 25,
         commuteYeouidoMin: 35,
-        lat: 37.511,
-        lng: 127.086
+        lat: 37.5115,
+        lng: 127.0865
       },
+
+      // ---- 강동구 둔촌동 전세 ----
       {
-        id: "gangdong-dunchon-1",
-        name: "둔촌동 투룸 빌라 E",
+        id: "gangdong-dunchon-301-302",
+        name: "둔촌동 다세대",
         type: "jeonse",
         gu: "강동구",
         dong: "둔촌동",
+        buildingNo: "301동",
+        unitNo: "302호",
         deposit: 3.5,
         monthly: 0,
         salePrice: null,
         areaP: 12,
         rooms: 2,
-        floorInfo: "2/5층",
+        floorInfo: "3/5층",
         floorCategory: "low",
         station: "둔촌동역",
         stationLine: "5호선",
-        stationDistanceMin: 6,
+        stationDistanceMin: 8,
         commuteMunjeongMin: 25,
         commuteYeouidoMin: 45,
-        lat: 37.527,
-        lng: 127.144
+        lat: 37.5275,
+        lng: 127.145
       },
       {
-        id: "gangdong-cheonho-1",
-        name: "천호역 투룸 빌라 F",
+        id: "gangdong-dunchon-302-401",
+        name: "둔촌동 빌라",
+        type: "jeonse",
+        gu: "강동구",
+        dong: "둔촌동",
+        buildingNo: "302동",
+        unitNo: "401호",
+        deposit: 4.2,
+        monthly: 0,
+        salePrice: null,
+        areaP: 14,
+        rooms: 2,
+        floorInfo: "4/5층",
+        floorCategory: "high",
+        station: "둔촌동역",
+        stationLine: "5호선",
+        stationDistanceMin: 10,
+        commuteMunjeongMin: 27,
+        commuteYeouidoMin: 47,
+        lat: 37.5285,
+        lng: 127.142
+      },
+
+      // ---- 강동구 천호동 전세 ----
+      {
+        id: "gangdong-cheonho-101-401",
+        name: "천호동 빌라",
         type: "jeonse",
         gu: "강동구",
         dong: "천호동",
+        buildingNo: "101동",
+        unitNo: "401호",
         deposit: 3.9,
         monthly: 0,
         salePrice: null,
@@ -459,39 +548,22 @@
         lat: 37.538,
         lng: 127.124
       },
+
+      // ---- 강남구 전세 ----
       {
-        id: "gangnam-daechi-1",
-        name: "대치동 투룸 오피스텔 G",
-        type: "jeonse",
-        gu: "강남구",
-        dong: "대치동",
-        deposit: 4.8,
-        monthly: 0,
-        salePrice: null,
-        areaP: 10,
-        rooms: 2,
-        floorInfo: "9/20층",
-        floorCategory: "high",
-        station: "대치역(예정) 인근",
-        stationLine: "수서~삼성 구간 인근",
-        stationDistanceMin: 10,
-        commuteMunjeongMin: 30,
-        commuteYeouidoMin: 45,
-        lat: 37.494,
-        lng: 127.058
-      },
-      {
-        id: "gangnam-yeoksam-1",
-        name: "역삼역 투룸 오피스텔 H",
+        id: "gangnam-yeoksam-201-602",
+        name: "역삼동 오피스텔",
         type: "jeonse",
         gu: "강남구",
         dong: "역삼동",
+        buildingNo: "201동",
+        unitNo: "602호",
         deposit: 4.6,
         monthly: 5,
         salePrice: null,
         areaP: 9.5,
         rooms: 2,
-        floorInfo: "5/17층",
+        floorInfo: "6/17층",
         floorCategory: "high",
         station: "역삼역",
         stationLine: "2호선",
@@ -501,20 +573,45 @@
         lat: 37.5009,
         lng: 127.0363
       },
-
-      // ==== 매매 예시 (몇 개만 샘플로) ====
       {
-        id: "sale-gangdong-gildong-hd",
-        name: "길동현대아파트 59㎡",
+        id: "gangnam-seolleung-301-803",
+        name: "선릉역 오피스텔",
+        type: "jeonse",
+        gu: "강남구",
+        dong: "삼성동",
+        buildingNo: "301동",
+        unitNo: "803호",
+        deposit: 4.9,
+        monthly: 0,
+        salePrice: null,
+        areaP: 11,
+        rooms: 2,
+        floorInfo: "8/20층",
+        floorCategory: "high",
+        station: "선릉역",
+        stationLine: "2·수인분당선",
+        stationDistanceMin: 7,
+        commuteMunjeongMin: 30,
+        commuteYeouidoMin: 45,
+        lat: 37.505,
+        lng: 127.049
+      },
+
+      // ---- 매매 예시 몇 개 ----
+      {
+        id: "sale-gangdong-gildong-hd-101-902",
+        name: "길동현대 59㎡",
         type: "sale",
         gu: "강동구",
         dong: "길동",
+        buildingNo: "101동",
+        unitNo: "902호",
         deposit: null,
         monthly: null,
         salePrice: 8.8,
         areaP: 18,
         rooms: 3,
-        floorInfo: "10/15층",
+        floorInfo: "9/15층",
         floorCategory: "high",
         station: "길동역",
         stationLine: "5호선",
@@ -525,11 +622,13 @@
         lng: 127.141
       },
       {
-        id: "sale-songpa-munjeong-apart",
+        id: "sale-songpa-munjeong-apart-301-703",
         name: "문정동 중형 아파트",
         type: "sale",
         gu: "송파구",
         dong: "문정동",
+        buildingNo: "301동",
+        unitNo: "703호",
         deposit: null,
         monthly: null,
         salePrice: 12.0,
@@ -544,54 +643,15 @@
         commuteYeouidoMin: 35,
         lat: 37.4875,
         lng: 127.1235
-      },
-      {
-        id: "sale-songpa-jamsil-lake",
-        name: "잠실 인근 구축아파트",
-        type: "sale",
-        gu: "송파구",
-        dong: "잠실동",
-        deposit: null,
-        monthly: null,
-        salePrice: 15.0,
-        areaP: 27,
-        rooms: 3,
-        floorInfo: "12/20층",
-        floorCategory: "high",
-        station: "잠실역",
-        stationLine: "2·8호선",
-        stationDistanceMin: 8,
-        commuteMunjeongMin: 20,
-        commuteYeouidoMin: 35,
-        lat: 37.5133,
-        lng: 127.1002
-      },
-      {
-        id: "sale-gangnam-yeoksam",
-        name: "역삼역 도보권 아파트",
-        type: "sale",
-        gu: "강남구",
-        dong: "역삼동",
-        deposit: null,
-        monthly: null,
-        salePrice: 13.5,
-        areaP: 24,
-        rooms: 3,
-        floorInfo: "9/15층",
-        floorCategory: "high",
-        station: "역삼역",
-        stationLine: "2호선",
-        stationDistanceMin: 7,
-        commuteMunjeongMin: 35,
-        commuteYeouidoMin: 40,
-        lat: 37.501,
-        lng: 127.037
       }
     ];
 
-    // ------------------------------
+    // ===========================
     // 2. 지도 초기화
-    // ------------------------------
+    // ===========================
+    let currentMode = "jeonse"; // "jeonse" or "sale"
+    let currentListings = listings.slice(); // 필터 전 전체 목록
+
     const map = L.map("map").setView([37.5, 127.1], 12);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -602,23 +662,22 @@
     const markersById = {};
     const markerLayerGroup = L.layerGroup().addTo(map);
 
-    // ------------------------------
-    // 3. 필터 요소
-    // ------------------------------
-    let currentMode = "jeonse"; // "jeonse" 또는 "sale"
-
+    // ===========================
+    // 3. DOM 요소
+    // ===========================
     const guSelect = document.getElementById("guSelect");
     const dongSelect = document.getElementById("dongSelect");
     const searchInput = document.getElementById("searchInput");
     const nearStationOnlyCheckbox = document.getElementById("nearStationOnly");
     const aptListEl = document.getElementById("aptList");
     const aptCountLabel = document.getElementById("aptCountLabel");
+    const modeButtons = document.querySelectorAll(".mode-btn");
     const mapEl = document.getElementById("map");
 
-    const modeButtons = document.querySelectorAll(".mode-btn");
-
-    // 구/동 옵션 초기화
-    function initFilters() {
+    // ===========================
+    // 4. 구/동 옵션 초기화
+    // ===========================
+    function initGuDongOptions() {
       const guSet = new Set(listings.map(l => l.gu));
       [...guSet].sort().forEach(gu => {
         const opt = document.createElement("option");
@@ -626,7 +685,6 @@
         opt.textContent = gu;
         guSelect.appendChild(opt);
       });
-
       updateDongOptions();
     }
 
@@ -651,12 +709,13 @@
       });
     }
 
-    // ------------------------------
-    // 4. 헬퍼 함수들
-    // ------------------------------
+    // ===========================
+    // 5. 표시용 포맷 함수
+    // ===========================
     function formatPrice(l) {
       if (l.type === "jeonse") {
-        const monthlyStr = l.monthly && l.monthly > 0 ? ` / 월세 ${l.monthly}만` : " (월세 없음)";
+        const monthlyStr =
+          l.monthly && l.monthly > 0 ? ` / 월세 ${l.monthly}만` : " (월세 없음)";
         return `전세 ${l.deposit}억${monthlyStr}`;
       } else if (l.type === "sale" && l.salePrice != null) {
         return `매매 ${l.salePrice}억`;
@@ -673,21 +732,17 @@
     }
 
     function getNaverStationUrl(stationName) {
-      return (
-        "https://map.naver.com/p/search/" +
-        encodeURIComponent(stationName)
-      );
+      return "https://map.naver.com/p/search/" + encodeURIComponent(stationName);
     }
 
-    // ------------------------------
-    // 5. 팝업/마커/리스트 렌더링
-    // ------------------------------
+    // ===========================
+    // 6. 팝업/카드 렌더링
+    // ===========================
     function buildPopupHtml(l) {
       const priceStr = formatPrice(l);
       const areaRooms = formatAreaRooms(l);
       const stationStr = formatStationInfo(l);
       const typeTag = l.type === "jeonse" ? "전세" : "매매";
-
       const naverStationUrl = getNaverStationUrl(l.station);
 
       return `
@@ -695,11 +750,12 @@
           <strong>${l.name}</strong><br/>
           <div class="popup-meta">
             <div>${l.gu} ${l.dong}</div>
+            <div>${l.buildingNo} ${l.unitNo}</div>
             <div>${typeTag} · ${priceStr}</div>
             <div>${areaRooms}</div>
-            <div>층: ${l.floorInfo}</div>
+            <div>층: ${l.floorInfo || "-"}</div>
             <div>역: ${stationStr}</div>
-            <div>문정역 통근: 약 ${l.commuteMunjeongMin}분 / 여의도역: 약 ${l.commuteYeouidoMin}분 (예상)</div>
+            <div>문정역: 약 ${l.commuteMunjeongMin ?? "?"}분 / 여의도역: 약 ${l.commuteYeouidoMin ?? "?"}분 (대략)</div>
           </div>
           <div class="popup-buttons">
             <a href="${naverStationUrl}" target="_blank" rel="noopener" class="popup-btn">
@@ -708,7 +764,7 @@
             <a href="https://new.land.naver.com/search?query=${encodeURIComponent(
               l.gu + " " + l.dong + " " + l.name
             )}" target="_blank" rel="noopener" class="popup-btn secondary">
-              네이버부동산 단지/매물 검색
+              네이버부동산 검색
             </a>
           </div>
         </div>
@@ -748,6 +804,7 @@
         card.innerHTML = `
           <div class="apt-name">${l.name}</div>
           <div class="apt-location">${l.gu} ${l.dong}</div>
+          <div class="apt-building">${l.buildingNo} ${l.unitNo}</div>
           <div class="apt-meta">
             <span class="apt-chip ${l.type === "jeonse" ? "tag-jeonse" : "tag-sale"}">${typeTag}</span>
             <span class="apt-chip secondary">${priceStr}</span>
@@ -765,7 +822,7 @@
     }
 
     function focusListing(id, fromList = false) {
-      const l = listings.find(x => x.id === id);
+      const l = currentListings.find(x => x.id === id);
       if (!l) return;
       const marker = markersById[id];
       if (marker) {
@@ -788,9 +845,9 @@
       }
     }
 
-    // ------------------------------
-    // 6. 필터링 로직
-    // ------------------------------
+    // ===========================
+    // 7. 필터링 로직
+    // ===========================
     function getFilteredListings() {
       const selectedGu = guSelect.value;
       const selectedDong = dongSelect.value;
@@ -799,70 +856,68 @@
 
       return listings
         .filter(l => {
-          // 모드 (전세/매매)
+          // 모드
           if (l.type !== currentMode) return false;
 
           // 구/동 필터
           if (selectedGu && l.gu !== selectedGu) return false;
           if (selectedDong && l.dong !== selectedDong) return false;
 
-          // 키워드 (이름, 동, 역)
+          // 키워드 (이름 + 동 + 역 + 동/호)
           if (keyword) {
-            const combined = `${l.name} ${l.gu} ${l.dong} ${l.station}`.toLowerCase();
+            const combined = `${l.name} ${l.gu} ${l.dong} ${l.station} ${l.buildingNo} ${l.unitNo}`.toLowerCase();
             if (!combined.includes(keyword)) return false;
           }
 
-          // 역 근접 필터
+          // 역 도보 필터
           if (nearStationOnly && l.stationDistanceMin > 10) return false;
 
-          // 문정/여의도 통근 1시간 이내 조건 (데이터 상 수치 기준)
+          // 문정/여의도 통근 1시간 이내 조건 (대략)
           if (l.commuteMunjeongMin > 60 || l.commuteYeouidoMin > 60) return false;
 
-          // 전세 모드일 때만: 5억 미만, 2룸 이상, 9평 이상, 반지하/1층 제외
+          // 전세 조건 (5억 미만, 2룸 이상, 9평 이상, 반지하 제외)
           if (currentMode === "jeonse") {
             if (l.deposit == null || l.deposit >= 5) return false;
             if (l.rooms < 2) return false;
             if (l.areaP < 9) return false;
-            if (l.floorCategory === "semi") return false; // 반지하 제외
-            // floorCategory가 "low"라도 1층이 포함될 수 있는데, 예시에선 지상 2층 이상만 넣어둠
+            if (l.floorCategory === "semi") return false;
           }
 
           return true;
         })
         .sort((a, b) => {
-          // 전세: 보증금 순, 매매: 매매가 순
           if (currentMode === "jeonse") {
-            return a.deposit - b.deposit;
+            return (a.deposit || 0) - (b.deposit || 0);
           } else {
             return (a.salePrice || 0) - (b.salePrice || 0);
           }
         });
     }
 
-    function applyFilters() {
-      const filtered = getFilteredListings();
-      createMarkers(filtered);
-      renderList(filtered);
+    function applyFiltersAndRender() {
+      currentListings = getFilteredListings();
+      createMarkers(currentListings);
+      renderList(currentListings);
     }
 
-    // ------------------------------
-    // 7. 이벤트 바인딩
-    // ------------------------------
+    // ===========================
+    // 8. 이벤트
+    // ===========================
     guSelect.addEventListener("change", () => {
       updateDongOptions();
-      applyFilters();
+      applyFiltersAndRender();
     });
 
     dongSelect.addEventListener("change", () => {
-      applyFilters();
+      applyFiltersAndRender();
     });
 
     searchInput.addEventListener("input", () => {
-      applyFilters();
+      applyFiltersAndRender();
     });
 
     nearStationOnlyCheckbox.addEventListener("change", () => {
-      applyFilters();
+      applyFiltersAndRender();
     });
 
     modeButtons.forEach(btn => {
@@ -875,15 +930,15 @@
           b.classList.toggle("active", b === btn);
         });
 
-        applyFilters();
+        applyFiltersAndRender();
       });
     });
 
-    // ------------------------------
-    // 8. 초기 실행
-    // ------------------------------
-    initFilters();
-    applyFilters();
+    // ===========================
+    // 9. 초기 실행
+    // ===========================
+    initGuDongOptions();
+    applyFiltersAndRender();
   </script>
 </body>
 </html>
