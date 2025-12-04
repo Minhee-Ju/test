@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>서울 10억 이하 아파트 지도 (실거래·네이버 링크 포함)</title>
+  <title>서울 동쪽 전세/매매 지도 (전세 5억 이하 2룸 필터)</title>
 
   <!-- Leaflet CSS -->
   <link
@@ -11,15 +11,11 @@
   />
 
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-        "Noto Sans KR", sans-serif;
+      font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",
+        "Noto Sans KR",sans-serif;
       height: 100vh;
       display: flex;
       flex-direction: column;
@@ -38,17 +34,10 @@
       z-index: 2;
     }
 
-    header .title {
-      font-weight: 700;
-      font-size: 17px;
-    }
+    .title { font-weight: 700; font-size: 17px; }
+    .subtitle { font-size: 12px; color: #666; }
 
-    header .subtitle {
-      font-size: 12px;
-      color: #666;
-    }
-
-    header .header-right {
+    .header-right {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -57,7 +46,7 @@
       color: #777;
     }
 
-    header .badge {
+    .badge {
       padding: 3px 8px;
       border-radius: 999px;
       background: #eef4ff;
@@ -66,11 +55,7 @@
       font-size: 11px;
     }
 
-    .layout {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-    }
+    .layout { flex: 1; display: flex; min-height: 0; }
 
     .sidebar {
       width: 360px;
@@ -89,14 +74,34 @@
       align-items: center;
     }
 
-    .sidebar-title {
-      font-size: 15px;
-      font-weight: 600;
+    .sidebar-title { font-size: 15px; font-weight: 600; }
+    .sidebar-count { font-size: 12px; color: #777; }
+
+    .mode-toggle {
+      margin-top: 6px;
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      background: #f1f2fa;
+      border: 1px solid #d6d9f2;
+      gap: 2px;
     }
 
-    .sidebar-count {
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 12px;
+      border-radius: 999px;
       font-size: 12px;
-      color: #777;
+      cursor: pointer;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .mode-btn.active {
+      background: #2952ff;
+      color: #fff;
+      box-shadow: 0 2px 4px rgba(41,82,255,0.25);
     }
 
     .filter-group {
@@ -107,19 +112,12 @@
       font-size: 12px;
     }
 
-    .filter-row {
-      display: flex;
-      gap: 6px;
-    }
+    .filter-row { display: flex; gap: 6px; }
 
-    label {
-      font-size: 11px;
-      color: #666;
-    }
+    label { font-size: 11px; color: #666; }
 
     select,
-    input[type="text"],
-    input[type="range"] {
+    input[type="text"] {
       width: 100%;
       padding: 6px 8px;
       border-radius: 8px;
@@ -133,28 +131,21 @@
     input[type="text"]:focus {
       border-color: #2952ff;
       background: #fff;
-      box-shadow: 0 0 0 1px rgba(41, 82, 255, 0.08);
+      box-shadow: 0 0 0 1px rgba(41,82,255,0.08);
     }
 
-    input[type="range"] {
-      padding: 0;
-      background: transparent;
-    }
-
-    .range-row {
+    .checkbox-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       font-size: 11px;
       color: #555;
+      margin-top: 2px;
     }
 
-    .range-value {
-      font-weight: 600;
-      color: #2952ff;
-      min-width: 70px;
-      text-align: right;
+    .checkbox-row input {
+      width: 14px;
+      height: 14px;
     }
 
     .apt-list {
@@ -177,27 +168,18 @@
 
     .apt-card:hover {
       background: #ffffff;
-      box-shadow: 0 3px 8px rgba(15, 15, 30, 0.05);
+      box-shadow: 0 3px 8px rgba(15,15,30,0.05);
       transform: translateY(-1px);
     }
 
     .apt-card.active {
       border-color: #2952ff;
-      box-shadow: 0 0 0 1px rgba(41, 82, 255, 0.15);
+      box-shadow: 0 0 0 1px rgba(41,82,255,0.15);
       background: #f5f7ff;
     }
 
-    .apt-name {
-      font-weight: 600;
-      font-size: 14px;
-      margin-bottom: 2px;
-    }
-
-    .apt-location {
-      font-size: 12px;
-      color: #666;
-      margin-bottom: 4px;
-    }
+    .apt-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+    .apt-location { font-size: 12px; color: #666; margin-bottom: 4px; }
 
     .apt-meta {
       display: flex;
@@ -220,20 +202,15 @@
       color: #555;
     }
 
-    #map {
-      flex: 1;
-      min-width: 0;
-    }
+    .apt-chip.tag-sale { background: #fff1f0; color: #c0392b; }
+    .apt-chip.tag-jeonse { background: #e7f6ff; color: #0969da; }
 
-    /* 팝업 버튼 스타일 */
-    .apt-popup {
-      font-size: 12px;
-      line-height: 1.4;
-    }
+    #map { flex: 1; min-width: 0; }
 
-    .apt-popup strong {
-      font-size: 13px;
-    }
+    .apt-popup { font-size: 12px; line-height: 1.4; }
+    .apt-popup strong { font-size: 13px; }
+    .apt-popup .popup-meta { margin-top: 4px; }
+    .apt-popup .popup-meta div { margin-bottom: 2px; }
 
     .apt-popup .popup-buttons {
       display: flex;
@@ -242,7 +219,7 @@
       flex-wrap: wrap;
     }
 
-    .apt-popup .popup-btn {
+    .popup-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -257,27 +234,17 @@
       white-space: nowrap;
     }
 
-    .apt-popup .popup-btn.secondary {
+    .popup-btn.secondary {
       border-color: #d0d0d8;
       color: #444;
       background: #f5f5f7;
     }
 
-    .apt-popup .popup-btn:hover {
-      filter: brightness(0.96);
-    }
+    .popup-btn:hover { filter: brightness(0.96); }
 
-    /* 모바일 레이아웃: 위에 지도, 아래에 목록 */
     @media (max-width: 800px) {
-      .layout {
-        flex-direction: column;
-      }
-
-      #map {
-        height: 55vh;
-        order: 1;
-      }
-
+      .layout { flex-direction: column; }
+      #map { height: 55vh; order: 1; }
       .sidebar {
         width: 100%;
         border-right: none;
@@ -291,12 +258,14 @@
 <body>
   <header>
     <div>
-      <div class="title">서울 10억 이하 아파트 지도 (데모)</div>
-      <div class="subtitle">20평 이상 · 기본 10억 이하 · 고덕동 단지 포함 (슬라이더 ↑ 하면 보임)</div>
+      <div class="title">서울 동쪽 전세/매매 지도</div>
+      <div class="subtitle">
+        전세 5억 미만 · 2룸 · 9평 이상 · 반지하/1층 제외 · 문정/여의도 1시간 이내(예시)
+      </div>
     </div>
     <div class="header-right">
-      <span class="badge">마우스 · 터치로 이동 · 줌</span>
-      <span>실제 매수 전엔 반드시 실거래·시세 재확인 필수</span>
+      <span class="badge">전세/매매 토글 · 역 근접 필터</span>
+      <span>실제 계약 전엔 반드시 실거래·시세·통근시간 따로 확인하기</span>
     </div>
   </header>
 
@@ -306,20 +275,24 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <div>
-          <div class="sidebar-title">아파트 목록</div>
-          <div class="sidebar-count" id="aptCountLabel">0개 단지</div>
+          <div class="sidebar-title">매물 목록</div>
+          <div class="sidebar-count" id="aptCountLabel">0개</div>
+          <div class="mode-toggle" id="modeToggle">
+            <button class="mode-btn active" data-mode="jeonse">전세</button>
+            <button class="mode-btn" data-mode="sale">매매</button>
+          </div>
         </div>
       </div>
 
       <div class="filter-group">
         <div class="filter-row">
-          <div style="flex: 1;">
+          <div style="flex:1;">
             <label for="guSelect">구</label>
             <select id="guSelect">
               <option value="">전체</option>
             </select>
           </div>
-          <div style="flex: 1;">
+          <div style="flex:1;">
             <label for="dongSelect">동</label>
             <select id="dongSelect">
               <option value="">전체</option>
@@ -328,27 +301,17 @@
         </div>
 
         <div>
-          <label for="searchInput">단지명 / 동 검색</label>
+          <label for="searchInput">이름 / 동 / 역 검색</label>
           <input
             type="text"
             id="searchInput"
-            placeholder="예: 중계, 동아에코빌, 종암SK, 고덕그라시움..."
+            placeholder="예: 문정, 잠실새내, 투룸, 고덕..."
           />
         </div>
 
-        <div>
-          <label for="maxPriceInput">최대 매매가 (억 단위, 기본 10억)</label>
-          <div class="range-row">
-            <input
-              type="range"
-              id="maxPriceInput"
-              min="4"
-              max="20"
-              step="0.5"
-              value="10"
-            />
-            <span class="range-value" id="maxPriceValue">10억 이하</span>
-          </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="nearStationOnly" />
+          <label for="nearStationOnly">역 도보 10분 이내만 보기</label>
         </div>
       </div>
 
@@ -360,379 +323,276 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script>
-    // 1. 단지 데이터
-    const apartments = [
-      /* 동대문구 */
+    // ------------------------------
+    // 1. 매물 데이터 (예시)
+    // type: "jeonse" | "sale"
+    // deposit / salePrice 단위: 억
+    // areaP: 평수
+    // floorCategory: "semi" | "low" | "high"
+    // commuteMunjeong/Yeouido: 분 (60 이하만 넣어둠)
+    // ------------------------------
+    const listings = [
+      // ==== 전세 예시 (송파/강남/강동, 5억 미만, 2룸 이상, 9평 이상) ====
       {
-        id: "sindap-kyungnam",
-        name: "신답경남",
-        gu: "동대문구",
-        dong: "답십리동",
-        priceLabel: "전용 77㎡ 기준 약 6.6–7.4억",
-        priceMax: 7.4,
-        units: 225,
-        lat: 37.5747612,
-        lng: 127.0445718
+        id: "songpa-munjeong-1",
+        name: "문정역 투룸 오피스텔 A",
+        type: "jeonse",
+        gu: "송파구",
+        dong: "문정동",
+        deposit: 4.3,
+        monthly: 0,
+        salePrice: null,
+        areaP: 12,
+        rooms: 2,
+        floorInfo: "3/15층",
+        floorCategory: "high",
+        station: "문정역",
+        stationLine: "8호선",
+        stationDistanceMin: 4,
+        commuteMunjeongMin: 5,
+        commuteYeouidoMin: 35,
+        lat: 37.4869,
+        lng: 127.1229
       },
       {
-        id: "jeonnong-woosung",
-        name: "전농우성",
-        gu: "동대문구",
-        dong: "전농동",
-        priceLabel: "28평 최근 실거래 약 7.7–8.4억",
-        priceMax: 8.4,
-        units: 1234,
-        lat: 37.5785,
-        lng: 127.0675
+        id: "songpa-jangji-1",
+        name: "장지역 인근 투룸 빌라 B",
+        type: "jeonse",
+        gu: "송파구",
+        dong: "장지동",
+        deposit: 3.8,
+        monthly: 0,
+        salePrice: null,
+        areaP: 11,
+        rooms: 2,
+        floorInfo: "2/4층",
+        floorCategory: "low",
+        station: "장지역",
+        stationLine: "8호선",
+        stationDistanceMin: 7,
+        commuteMunjeongMin: 8,
+        commuteYeouidoMin: 40,
+        lat: 37.4788,
+        lng: 127.1265
       },
       {
-        id: "imun-hyundai",
-        name: "이문현대",
-        gu: "동대문구",
-        dong: "이문동",
-        priceLabel: "26평 기준 약 6.2–7.6억",
-        priceMax: 7.6,
-        units: 601,
-        lat: 37.596,
-        lng: 127.061
+        id: "songpa-garak-1",
+        name: "가락시장역 투룸 오피스텔 C",
+        type: "jeonse",
+        gu: "송파구",
+        dong: "가락동",
+        deposit: 4.7,
+        monthly: 0,
+        salePrice: null,
+        areaP: 13,
+        rooms: 2,
+        floorInfo: "8/20층",
+        floorCategory: "high",
+        station: "가락시장역",
+        stationLine: "3·8호선",
+        stationDistanceMin: 3,
+        commuteMunjeongMin: 10,
+        commuteYeouidoMin: 38,
+        lat: 37.4927,
+        lng: 127.1181
       },
       {
-        id: "imun-hyundai-ipark",
-        name: "이문현대아이파크",
-        gu: "동대문구",
-        dong: "이문동",
-        priceLabel: "26평 기준 약 7억",
-        priceMax: 7.0,
-        units: 616,
-        lat: 37.5965,
-        lng: 127.0595
+        id: "songpa-jamsilsaenae-1",
+        name: "잠실새내역 투룸 오피스텔 D",
+        type: "jeonse",
+        gu: "송파구",
+        dong: "잠실동",
+        deposit: 4.9,
+        monthly: 10, // 10만
+        salePrice: null,
+        areaP: 10,
+        rooms: 2,
+        floorInfo: "7/18층",
+        floorCategory: "high",
+        station: "잠실새내역",
+        stationLine: "2호선",
+        stationDistanceMin: 5,
+        commuteMunjeongMin: 25,
+        commuteYeouidoMin: 35,
+        lat: 37.511,
+        lng: 127.086
       },
       {
-        id: "yongdu-shindongah",
-        name: "용두신동아",
-        gu: "동대문구",
-        dong: "용두동",
-        priceLabel: "18·22평 기준 약 6.4–7억",
-        priceMax: 7.0,
-        units: 772,
-        lat: 37.5729580,
-        lng: 127.0325875
+        id: "gangdong-dunchon-1",
+        name: "둔촌동 투룸 빌라 E",
+        type: "jeonse",
+        gu: "강동구",
+        dong: "둔촌동",
+        deposit: 3.5,
+        monthly: 0,
+        salePrice: null,
+        areaP: 12,
+        rooms: 2,
+        floorInfo: "2/5층",
+        floorCategory: "low",
+        station: "둔촌동역",
+        stationLine: "5호선",
+        stationDistanceMin: 6,
+        commuteMunjeongMin: 25,
+        commuteYeouidoMin: 45,
+        lat: 37.527,
+        lng: 127.144
       },
       {
-        id: "huigyeong-jugong1",
-        name: "휘경주공1단지",
-        gu: "동대문구",
-        dong: "휘경동",
-        priceLabel: "26평 기준 약 7억",
-        priceMax: 7.0,
-        units: 2042,
-        lat: 37.589,
-        lng: 127.066
-      },
-
-      /* 성북구 */
-      {
-        id: "sangwol-donga-ecoville",
-        name: "동아에코빌",
-        gu: "성북구",
-        dong: "상월곡동",
-        priceLabel: "59㎡ 기준 약 6–7.4억",
-        priceMax: 7.4,
-        units: 1253,
-        lat: 37.60712599,
-        lng: 127.04599521
+        id: "gangdong-cheonho-1",
+        name: "천호역 투룸 빌라 F",
+        type: "jeonse",
+        gu: "강동구",
+        dong: "천호동",
+        deposit: 3.9,
+        monthly: 0,
+        salePrice: null,
+        areaP: 11,
+        rooms: 2,
+        floorInfo: "4/5층",
+        floorCategory: "high",
+        station: "천호역",
+        stationLine: "5·8호선",
+        stationDistanceMin: 5,
+        commuteMunjeongMin: 20,
+        commuteYeouidoMin: 40,
+        lat: 37.538,
+        lng: 127.124
       },
       {
-        id: "gireum-sambu",
-        name: "길음삼부",
-        gu: "성북구",
-        dong: "길음동",
-        priceLabel: "59㎡ 기준 약 6억 안팎",
-        priceMax: 6.5,
-        units: 680,
-        lat: 37.604,
-        lng: 127.021
+        id: "gangnam-daechi-1",
+        name: "대치동 투룸 오피스텔 G",
+        type: "jeonse",
+        gu: "강남구",
+        dong: "대치동",
+        deposit: 4.8,
+        monthly: 0,
+        salePrice: null,
+        areaP: 10,
+        rooms: 2,
+        floorInfo: "9/20층",
+        floorCategory: "high",
+        station: "대치역(예정) 인근",
+        stationLine: "수서~삼성 구간 인근",
+        stationDistanceMin: 10,
+        commuteMunjeongMin: 30,
+        commuteYeouidoMin: 45,
+        lat: 37.494,
+        lng: 127.058
       },
       {
-        id: "donam-samsung",
-        name: "돈암삼성",
-        gu: "성북구",
-        dong: "돈암동",
-        priceLabel: "59㎡ 기준 약 6.1억",
-        priceMax: 6.5,
-        units: 200,
-        lat: 37.597,
-        lng: 127.015
-      },
-      {
-        id: "jongam-sk",
-        name: "종암SK",
-        gu: "성북구",
-        dong: "종암동",
-        priceLabel: "24평 기준 약 6.4억",
-        priceMax: 6.5,
-        units: 1000,
-        lat: 37.6045,
-        lng: 127.032
-      },
-
-      /* 도봉구 */
-      {
-        id: "dobong-donga-ecoville",
-        name: "동아에코빌",
-        gu: "도봉구",
-        dong: "도봉동",
-        priceLabel: "105㎡ 기준 약 7.4억",
-        priceMax: 7.5,
-        units: 600,
-        lat: 37.683,
-        lng: 127.043
-      },
-      {
-        id: "changdong-hyundai2",
-        name: "창동2차현대",
-        gu: "도봉구",
-        dong: "창동",
-        priceLabel: "84㎡ 기준 약 8.2억",
-        priceMax: 8.5,
-        units: 900,
-        lat: 37.653,
-        lng: 127.047
-      },
-      {
-        id: "changdong-jugong19",
-        name: "창동주공19단지",
-        gu: "도봉구",
-        dong: "창동",
-        priceLabel: "60㎡ 기준 약 7.9억",
-        priceMax: 8.0,
-        units: 1500,
-        lat: 37.6535,
-        lng: 127.044
-      },
-      {
-        id: "raemian-dobong",
-        name: "래미안도봉",
-        gu: "도봉구",
-        dong: "도봉동",
-        priceLabel: "84㎡ 기준 약 7.7억",
-        priceMax: 8.0,
-        units: 800,
-        lat: 37.678,
-        lng: 127.0435
-      },
-
-      /* 강북구 */
-      {
-        id: "mia-newtown-buksan-city",
-        name: "미아뉴타운SK북한산시티",
-        gu: "강북구",
-        dong: "미아동",
-        priceLabel: "59㎡ 기준 약 5.6억",
-        priceMax: 6.0,
-        units: 1000,
-        lat: 37.623,
-        lng: 127.017
-      },
-      {
-        id: "mia-newtown-byuksan",
-        name: "미아뉴타운벽산라이브파크",
-        gu: "강북구",
-        dong: "미아동",
-        priceLabel: "59㎡ 기준 약 5.8–6억",
-        priceMax: 6.0,
-        units: 900,
-        lat: 37.621,
-        lng: 127.013
-      },
-      {
-        id: "gangbuk-haemoro",
-        name: "번동 해모로",
-        gu: "강북구",
-        dong: "번동",
-        priceLabel: "84㎡ 기준 약 6.1억",
-        priceMax: 6.5,
-        units: 700,
-        lat: 37.637,
-        lng: 127.035
-      },
-      {
-        id: "suyu-byuksan",
-        name: "수유벽산",
-        gu: "강북구",
-        dong: "수유동",
-        priceLabel: "대형평형 기준 약 6억",
-        priceMax: 6.5,
-        units: 400,
-        lat: 37.6375,
-        lng: 127.0205
+        id: "gangnam-yeoksam-1",
+        name: "역삼역 투룸 오피스텔 H",
+        type: "jeonse",
+        gu: "강남구",
+        dong: "역삼동",
+        deposit: 4.6,
+        monthly: 5,
+        salePrice: null,
+        areaP: 9.5,
+        rooms: 2,
+        floorInfo: "5/17층",
+        floorCategory: "high",
+        station: "역삼역",
+        stationLine: "2호선",
+        stationDistanceMin: 6,
+        commuteMunjeongMin: 35,
+        commuteYeouidoMin: 40,
+        lat: 37.5009,
+        lng: 127.0363
       },
 
-      /* 노원구 / 중랑구 */
+      // ==== 매매 예시 (몇 개만 샘플로) ====
       {
-        id: "wolgye-sungeuluri",
-        name: "월계 성일우리미",
-        gu: "노원구",
-        dong: "월계동",
-        priceLabel: "84㎡ 기준 약 6억",
-        priceMax: 6.2,
-        units: 296,
-        lat: 37.631,
-        lng: 127.061
-      },
-      {
-        id: "junggye-mujigae",
-        name: "중계무지개",
-        gu: "노원구",
-        dong: "중계동",
-        priceLabel: "30평대 기준 약 6–7억",
-        priceMax: 7.0,
-        units: 700,
-        lat: 37.655,
-        lng: 127.077
-      },
-      {
-        id: "mangu-jugong",
-        name: "망우동 주공아파트",
-        gu: "중랑구",
-        dong: "망우동",
-        priceLabel: "20평대 기준 약 5–6억",
-        priceMax: 6.0,
-        units: 800,
-        lat: 37.598,
-        lng: 127.095
-      },
-
-      /* 서남권 */
-      {
-        id: "dangsan-daewoo",
-        name: "당산대우메종리브르",
-        gu: "영등포구",
-        dong: "당산동",
-        priceLabel: "20평형 기준 약 5–6억",
-        priceMax: 6.0,
-        units: 200,
-        lat: 37.534,
-        lng: 126.902
-      },
-      {
-        id: "yangcheon-mokdong-hyundai12",
-        name: "목동12단지 현대",
-        gu: "양천구",
-        dong: "목동",
-        priceLabel: "20평대 기준 약 9–10억",
-        priceMax: 10.0,
-        units: 1710,
-        lat: 37.537,
-        lng: 126.874
-      },
-      {
-        id: "gangseo-hwagok-samseong",
-        name: "화곡삼성",
-        gu: "강서구",
-        dong: "화곡동",
-        priceLabel: "20평대 기준 약 6–7억",
-        priceMax: 7.0,
-        units: 600,
-        lat: 37.541,
-        lng: 126.843
-      },
-      {
-        id: "guro-gasandigital",
-        name: "가산동 디지털단지 인근 구축",
-        gu: "금천구",
-        dong: "가산동",
-        priceLabel: "20평대 기준 약 5–6억",
-        priceMax: 6.0,
-        units: 300,
-        lat: 37.478,
-        lng: 126.884
-      },
-      {
-        id: "gwanak-bongcheon-jungang",
-        name: "봉천동 중앙아파트",
-        gu: "관악구",
-        dong: "봉천동",
-        priceLabel: "20평대 기준 약 6–7억",
-        priceMax: 7.0,
-        units: 300,
-        lat: 37.486,
-        lng: 126.948
-      },
-
-      /* 강동구 기존 예시 */
-      {
-        id: "gangdong-gil-dong-hyundai",
-        name: "길동현대아파트",
+        id: "sale-gangdong-gildong-hd",
+        name: "길동현대아파트 59㎡",
+        type: "sale",
         gu: "강동구",
         dong: "길동",
-        priceLabel: "59㎡ 기준 약 8–9억",
-        priceMax: 9.0,
-        units: 260,
+        deposit: null,
+        monthly: null,
+        salePrice: 8.8,
+        areaP: 18,
+        rooms: 3,
+        floorInfo: "10/15층",
+        floorCategory: "high",
+        station: "길동역",
+        stationLine: "5호선",
+        stationDistanceMin: 7,
+        commuteMunjeongMin: 25,
+        commuteYeouidoMin: 45,
         lat: 37.538,
         lng: 127.141
       },
-
-      /* 🔹 고덕동 단지들 (10억 이상) 🔹 */
       {
-        id: "godeok-gramercium",
-        name: "고덕그라시움",
-        gu: "강동구",
-        dong: "고덕동",
-        priceLabel: "59㎡ 기준 최근 실거래 약 19억대",
-        priceMax: 19.5,
-        units: 4932,
-        lat: 37.5576,
-        lng: 127.1634
+        id: "sale-songpa-munjeong-apart",
+        name: "문정동 중형 아파트",
+        type: "sale",
+        gu: "송파구",
+        dong: "문정동",
+        deposit: null,
+        monthly: null,
+        salePrice: 12.0,
+        areaP: 25,
+        rooms: 3,
+        floorInfo: "7/18층",
+        floorCategory: "high",
+        station: "문정역",
+        stationLine: "8호선",
+        stationDistanceMin: 6,
+        commuteMunjeongMin: 5,
+        commuteYeouidoMin: 35,
+        lat: 37.4875,
+        lng: 127.1235
       },
       {
-        id: "godeok-ipeark",
-        name: "고덕아이파크",
-        gu: "강동구",
-        dong: "고덕동",
-        priceLabel: "25평 기준 최근 실거래 약 16~17억",
-        priceMax: 17.0,
-        units: 1142,
-        lat: 37.555,
-        lng: 127.168
+        id: "sale-songpa-jamsil-lake",
+        name: "잠실 인근 구축아파트",
+        type: "sale",
+        gu: "송파구",
+        dong: "잠실동",
+        deposit: null,
+        monthly: null,
+        salePrice: 15.0,
+        areaP: 27,
+        rooms: 3,
+        floorInfo: "12/20층",
+        floorCategory: "high",
+        station: "잠실역",
+        stationLine: "2·8호선",
+        stationDistanceMin: 8,
+        commuteMunjeongMin: 20,
+        commuteYeouidoMin: 35,
+        lat: 37.5133,
+        lng: 127.1002
       },
       {
-        id: "godeok-pung-gyeongchae",
-        name: "고덕풍경채어바니티",
-        gu: "강동구",
-        dong: "고덕동",
-        priceLabel: "35평 기준 최근 실거래 약 15~16억대",
-        priceMax: 16.5,
-        units: 780,
-        lat: 37.557,
-        lng: 127.171
-      },
-      {
-        id: "godeok-central-prugio",
-        name: "고덕센트럴푸르지오",
-        gu: "강동구",
-        dong: "고덕동",
-        priceLabel: "59㎡ 기준 최근 시세 약 14억대",
-        priceMax: 14.5,
-        units: 656,
-        lat: 37.557,
-        lng: 127.1685
-      },
-      {
-        id: "godeok-anam",
-        name: "고덕아남",
-        gu: "강동구",
-        dong: "고덕동",
-        priceLabel: "84㎡ 기준 최근 실거래 약 13~14억대",
-        priceMax: 14.0,
-        units: 807,
-        lat: 37.555,
-        lng: 127.156
+        id: "sale-gangnam-yeoksam",
+        name: "역삼역 도보권 아파트",
+        type: "sale",
+        gu: "강남구",
+        dong: "역삼동",
+        deposit: null,
+        monthly: null,
+        salePrice: 13.5,
+        areaP: 24,
+        rooms: 3,
+        floorInfo: "9/15층",
+        floorCategory: "high",
+        station: "역삼역",
+        stationLine: "2호선",
+        stationDistanceMin: 7,
+        commuteMunjeongMin: 35,
+        commuteYeouidoMin: 40,
+        lat: 37.501,
+        lng: 127.037
       }
     ];
 
+    // ------------------------------
     // 2. 지도 초기화
-    const map = L.map("map").setView([37.56, 127.0], 11);
+    // ------------------------------
+    const map = L.map("map").setView([37.5, 127.1], 12);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -742,19 +602,25 @@
     const markersById = {};
     const markerLayerGroup = L.layerGroup().addTo(map);
 
+    // ------------------------------
     // 3. 필터 요소
+    // ------------------------------
+    let currentMode = "jeonse"; // "jeonse" 또는 "sale"
+
     const guSelect = document.getElementById("guSelect");
     const dongSelect = document.getElementById("dongSelect");
     const searchInput = document.getElementById("searchInput");
-    const maxPriceInput = document.getElementById("maxPriceInput");
-    const maxPriceValue = document.getElementById("maxPriceValue");
+    const nearStationOnlyCheckbox = document.getElementById("nearStationOnly");
     const aptListEl = document.getElementById("aptList");
     const aptCountLabel = document.getElementById("aptCountLabel");
     const mapEl = document.getElementById("map");
 
+    const modeButtons = document.querySelectorAll(".mode-btn");
+
+    // 구/동 옵션 초기화
     function initFilters() {
-      const guSet = new Set(apartments.map((a) => a.gu));
-      [...guSet].sort().forEach((gu) => {
+      const guSet = new Set(listings.map(l => l.gu));
+      [...guSet].sort().forEach(gu => {
         const opt = document.createElement("option");
         opt.value = gu;
         opt.textContent = gu;
@@ -762,7 +628,6 @@
       });
 
       updateDongOptions();
-      updateMaxPriceLabel();
     }
 
     function updateDongOptions() {
@@ -774,11 +639,11 @@
       dongSelect.appendChild(allOpt);
 
       const dongSet = new Set(
-        apartments
-          .filter((a) => !selectedGu || a.gu === selectedGu)
-          .map((a) => a.dong)
+        listings
+          .filter(l => !selectedGu || l.gu === selectedGu)
+          .map(l => l.dong)
       );
-      [...dongSet].sort().forEach((dong) => {
+      [...dongSet].sort().forEach(dong => {
         const opt = document.createElement("option");
         opt.value = dong;
         opt.textContent = dong;
@@ -786,92 +651,130 @@
       });
     }
 
-    function updateMaxPriceLabel() {
-      const val = parseFloat(maxPriceInput.value);
-      maxPriceValue.textContent = `${val}억 이하`;
+    // ------------------------------
+    // 4. 헬퍼 함수들
+    // ------------------------------
+    function formatPrice(l) {
+      if (l.type === "jeonse") {
+        const monthlyStr = l.monthly && l.monthly > 0 ? ` / 월세 ${l.monthly}만` : " (월세 없음)";
+        return `전세 ${l.deposit}억${monthlyStr}`;
+      } else if (l.type === "sale" && l.salePrice != null) {
+        return `매매 ${l.salePrice}억`;
+      }
+      return "-";
     }
 
-    // 4. 팝업 HTML
-    function buildPopupHtml(apt) {
-      const naverLandUrl =
-        "https://new.land.naver.com/search?query=" +
-        encodeURIComponent(`${apt.gu} ${apt.dong} ${apt.name}`);
+    function formatAreaRooms(l) {
+      return `${l.rooms}룸 · 약 ${l.areaP}평`;
+    }
 
-      const dealSearchUrl =
-        "https://search.naver.com/search.naver?query=" +
-        encodeURIComponent(`${apt.name} 실거래`);
+    function formatStationInfo(l) {
+      return `${l.station} (${l.stationLine}) · 도보 ${l.stationDistanceMin}분`;
+    }
+
+    function getNaverStationUrl(stationName) {
+      return (
+        "https://map.naver.com/p/search/" +
+        encodeURIComponent(stationName)
+      );
+    }
+
+    // ------------------------------
+    // 5. 팝업/마커/리스트 렌더링
+    // ------------------------------
+    function buildPopupHtml(l) {
+      const priceStr = formatPrice(l);
+      const areaRooms = formatAreaRooms(l);
+      const stationStr = formatStationInfo(l);
+      const typeTag = l.type === "jeonse" ? "전세" : "매매";
+
+      const naverStationUrl = getNaverStationUrl(l.station);
 
       return `
         <div class="apt-popup">
-          <strong>${apt.name}</strong><br/>
-          ${apt.gu} ${apt.dong}<br/>
-          세대수: ${apt.units.toLocaleString()}세대<br/>
-          시세: ${apt.priceLabel}
+          <strong>${l.name}</strong><br/>
+          <div class="popup-meta">
+            <div>${l.gu} ${l.dong}</div>
+            <div>${typeTag} · ${priceStr}</div>
+            <div>${areaRooms}</div>
+            <div>층: ${l.floorInfo}</div>
+            <div>역: ${stationStr}</div>
+            <div>문정역 통근: 약 ${l.commuteMunjeongMin}분 / 여의도역: 약 ${l.commuteYeouidoMin}분 (예상)</div>
+          </div>
           <div class="popup-buttons">
-            <a href="${naverLandUrl}" target="_blank" rel="noopener" class="popup-btn">
-              네이버부동산
+            <a href="${naverStationUrl}" target="_blank" rel="noopener" class="popup-btn">
+              네이버지도에서 역 보기
             </a>
-            <a href="${dealSearchUrl}" target="_blank" rel="noopener" class="popup-btn secondary">
-              실거래 검색
+            <a href="https://new.land.naver.com/search?query=${encodeURIComponent(
+              l.gu + " " + l.dong + " " + l.name
+            )}" target="_blank" rel="noopener" class="popup-btn secondary">
+              네이버부동산 단지/매물 검색
             </a>
           </div>
         </div>
       `;
     }
 
-    function createMarkers(aptList) {
+    function createMarkers(list) {
       markerLayerGroup.clearLayers();
-      Object.keys(markersById).forEach((k) => delete markersById[k]);
+      Object.keys(markersById).forEach(k => delete markersById[k]);
 
-      aptList.forEach((apt) => {
-        const marker = L.marker([apt.lat, apt.lng]).addTo(markerLayerGroup);
-        marker.bindPopup(buildPopupHtml(apt));
-        markersById[apt.id] = marker;
+      list.forEach(l => {
+        const marker = L.marker([l.lat, l.lng]).addTo(markerLayerGroup);
+        marker.bindPopup(buildPopupHtml(l));
+        markersById[l.id] = marker;
       });
 
-      if (aptList.length > 0) {
-        const bounds = L.latLngBounds(aptList.map((a) => [a.lat, a.lng]));
+      if (list.length > 0) {
+        const bounds = L.latLngBounds(list.map(l => [l.lat, l.lng]));
         map.fitBounds(bounds.pad(0.2));
       }
     }
 
-    function renderList(aptList, activeId = null) {
+    function renderList(list, activeId = null) {
       aptListEl.innerHTML = "";
-      aptCountLabel.textContent = `${aptList.length}개 단지`;
+      aptCountLabel.textContent = `${list.length}개 매물`;
 
-      aptList.forEach((apt) => {
+      list.forEach(l => {
         const card = document.createElement("div");
-        card.className = "apt-card" + (apt.id === activeId ? " active" : "");
-        card.dataset.id = apt.id;
+        card.className = "apt-card" + (l.id === activeId ? " active" : "");
+        card.dataset.id = l.id;
+
+        const priceStr = formatPrice(l);
+        const areaRooms = formatAreaRooms(l);
+        const stationStr = formatStationInfo(l);
+        const typeTag = l.type === "jeonse" ? "전세" : "매매";
 
         card.innerHTML = `
-          <div class="apt-name">${apt.name}</div>
-          <div class="apt-location">${apt.gu} ${apt.dong}</div>
+          <div class="apt-name">${l.name}</div>
+          <div class="apt-location">${l.gu} ${l.dong}</div>
           <div class="apt-meta">
-            <span class="apt-chip">${apt.priceLabel}</span>
-            <span class="apt-chip secondary">${apt.units.toLocaleString()}세대</span>
+            <span class="apt-chip ${l.type === "jeonse" ? "tag-jeonse" : "tag-sale"}">${typeTag}</span>
+            <span class="apt-chip secondary">${priceStr}</span>
+            <span class="apt-chip secondary">${areaRooms}</span>
+            <span class="apt-chip secondary">${stationStr}</span>
           </div>
         `;
 
         card.addEventListener("click", () => {
-          focusApartment(apt.id, true);
+          focusListing(l.id, true);
         });
 
         aptListEl.appendChild(card);
       });
     }
 
-    function focusApartment(id, fromList = false) {
-      const apt = apartments.find((a) => a.id === id);
-      if (!apt) return;
+    function focusListing(id, fromList = false) {
+      const l = listings.find(x => x.id === id);
+      if (!l) return;
       const marker = markersById[id];
       if (marker) {
-        map.setView([apt.lat, apt.lng], 15);
+        map.setView([l.lat, l.lng], 15);
         marker.openPopup();
       }
 
       const cards = aptListEl.querySelectorAll(".apt-card");
-      cards.forEach((c) => c.classList.remove("active"));
+      cards.forEach(c => c.classList.remove("active"));
       const activeCard = aptListEl.querySelector(`.apt-card[data-id="${id}"]`);
       if (activeCard) {
         activeCard.classList.add("active");
@@ -885,39 +788,66 @@
       }
     }
 
-    // 5. 필터 적용
-    function getFilteredApartments() {
+    // ------------------------------
+    // 6. 필터링 로직
+    // ------------------------------
+    function getFilteredListings() {
       const selectedGu = guSelect.value;
       const selectedDong = dongSelect.value;
       const keyword = searchInput.value.trim().toLowerCase();
-      const maxPrice = parseFloat(maxPriceInput.value);
+      const nearStationOnly = nearStationOnlyCheckbox.checked;
 
-      return apartments
-        .filter((apt) => {
-          if (selectedGu && apt.gu !== selectedGu) return false;
-          if (selectedDong && apt.dong !== selectedDong) return false;
+      return listings
+        .filter(l => {
+          // 모드 (전세/매매)
+          if (l.type !== currentMode) return false;
 
+          // 구/동 필터
+          if (selectedGu && l.gu !== selectedGu) return false;
+          if (selectedDong && l.dong !== selectedDong) return false;
+
+          // 키워드 (이름, 동, 역)
           if (keyword) {
-            const combined =
-              `${apt.name} ${apt.gu} ${apt.dong}`.toLowerCase();
+            const combined = `${l.name} ${l.gu} ${l.dong} ${l.station}`.toLowerCase();
             if (!combined.includes(keyword)) return false;
           }
 
-          if (apt.priceMax != null && !isNaN(apt.priceMax)) {
-            if (apt.priceMax > maxPrice) return false;
+          // 역 근접 필터
+          if (nearStationOnly && l.stationDistanceMin > 10) return false;
+
+          // 문정/여의도 통근 1시간 이내 조건 (데이터 상 수치 기준)
+          if (l.commuteMunjeongMin > 60 || l.commuteYeouidoMin > 60) return false;
+
+          // 전세 모드일 때만: 5억 미만, 2룸 이상, 9평 이상, 반지하/1층 제외
+          if (currentMode === "jeonse") {
+            if (l.deposit == null || l.deposit >= 5) return false;
+            if (l.rooms < 2) return false;
+            if (l.areaP < 9) return false;
+            if (l.floorCategory === "semi") return false; // 반지하 제외
+            // floorCategory가 "low"라도 1층이 포함될 수 있는데, 예시에선 지상 2층 이상만 넣어둠
           }
+
           return true;
         })
-        .sort((a, b) => a.priceMax - b.priceMax);
+        .sort((a, b) => {
+          // 전세: 보증금 순, 매매: 매매가 순
+          if (currentMode === "jeonse") {
+            return a.deposit - b.deposit;
+          } else {
+            return (a.salePrice || 0) - (b.salePrice || 0);
+          }
+        });
     }
 
     function applyFilters() {
-      const filtered = getFilteredApartments();
+      const filtered = getFilteredListings();
       createMarkers(filtered);
       renderList(filtered);
     }
 
-    // 6. 이벤트 바인딩
+    // ------------------------------
+    // 7. 이벤트 바인딩
+    // ------------------------------
     guSelect.addEventListener("change", () => {
       updateDongOptions();
       applyFilters();
@@ -931,12 +861,27 @@
       applyFilters();
     });
 
-    maxPriceInput.addEventListener("input", () => {
-      updateMaxPriceLabel();
+    nearStationOnlyCheckbox.addEventListener("change", () => {
       applyFilters();
     });
 
-    // 7. 초기 실행
+    modeButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        if (mode === currentMode) return;
+        currentMode = mode;
+
+        modeButtons.forEach(b => {
+          b.classList.toggle("active", b === btn);
+        });
+
+        applyFilters();
+      });
+    });
+
+    // ------------------------------
+    // 8. 초기 실행
+    // ------------------------------
     initFilters();
     applyFilters();
   </script>
